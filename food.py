@@ -33,7 +33,7 @@ class Food: #create a Food clas
         self.carbs = carbs
         self.fats = fats
 
-    def portion_values(self, amount): #the actual marcos and price for the amount of the food that is being used
+    def portion_values(self, amount):
         factor = amount / self.label_serving
         return {
             "calories": self.calories * factor,
@@ -44,11 +44,34 @@ class Food: #create a Food clas
         }
 
 
-def update_price(name, new_price): #function for updating the price of a food
-    foods = load_foods() #calls the database of foods and assigns it a list named food
-    for food in foods: #for all the different foods (dicts for each food) in the foods list
-        if food.name == name: #checks if its in the database and if so reassigns the price
-            food.container_price = new_price
+def update_element(name, category, new_value):
+    foods = load_foods()
+    found = False
+    for food in foods:
+        if food.name == name:
+            found = True
+            if category == "name":
+                food.name = new_value
+            elif category == "container_price":
+                food.container_price = new_value
+            elif category == "container_amount":
+                food.container_amount = new_value
+            elif category == "label_serving":
+                food.label_serving = new_value
+            elif category == "calories":
+                food.calories = new_value
+            elif category == "protein":
+                food.protein = new_value
+            elif category == "carbs":
+                food.carbs = new_value
+            elif category == "fats":
+                food.fats = new_value
+            else:
+                print("Invalid category choosen!")
+                return
+    if not found:
+        print("Food not found")
+        return
     save_foods(foods)
 
 def new_food_prompt():
@@ -73,15 +96,24 @@ def add_food(new_food):
 
 def delete_food(name):
     foods = load_foods()
-    found_old_food = False
+    found = False
     for food in foods:
         if food.name == name:
             foods.remove(food)
-            found_old_food = True
+            found = True
             break
-    if not found_old_food:
+    if not found:
         print("Food not found")
         return
     save_foods(foods)
-        
     
+def list_foods():
+    foods = load_foods()
+    if foods == []:
+        print("No foods saved yet!")
+        return
+    counter = 1
+    for food in foods:
+        print(f"{counter}. {food.name} | {food.calories} cal | {food.protein}g protein | ${food.container_price}")
+        counter += 1
+    return
