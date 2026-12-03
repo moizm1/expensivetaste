@@ -112,8 +112,21 @@ def list_foods():
     if foods == []:
         print("No foods saved yet!")
         return
-    counter = 1
+    counter = 0
     for food in foods:
         print(f"{counter}. {food.name} | {food.calories} cal | {food.protein}g protein | ${food.container_price}")
         counter += 1
     return
+
+def get_food(name):
+    foods = load_foods()
+    for food in foods:
+        if food.name == name:
+            return food
+    print("Food not found!")
+    return
+
+#plan day function
+
+        
+            
