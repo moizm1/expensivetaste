@@ -4,10 +4,13 @@ Created on Mon Nov 30 20:20:05 2026
 
 @author: moizm
 """
+
+import datetime
 import json
 import os
 
 FOODFILE = "foods.json"
+LOGFILE = "logs.json"
 
 def save_foods(foods): #function for saving new foods
     with open(FOODFILE, "w") as f: #opens the file for writing and nicknames it f for convenience while open, closes automatically (indentation)
@@ -19,6 +22,17 @@ def load_foods(): #
     with open(FOODFILE) as f: #opens the file for reading
         data = json.load(f) #converts the list in the JSON file back into python dict
     return [Food(**item) for item in data] #converts the dict saved in data back into food items, the append item takes each item and adds it to the end of the list which is defining the food: Food(arg1, arg2, ...)
+
+def save_log(log):
+    with open(LOGFILE, "w") as f:
+        json.dump(log, f)
+
+def load_log():
+    if not os.path.exists(LOGFILE):
+        return {}
+    with open(LOGFILE) as f:
+        return json.load(f)
+
 
 
 class Food: #create a Food clas
@@ -126,39 +140,43 @@ def get_food(name):
     print("Food not found!")
     return
 
-#plan day function
-'''
-A function that takes the foods that are eaten that day and list the names, amounts, and prices potentially individual macros
-sums all of the values of each food and shows daily totals
-Should be able to add and remove foods from the day without affecting the JSON
-shows progress towards goal for budget, and macros but should be able to be above or below target
-save basic data for days in JSON to look back on the week/month
-final stages should just be a dropdown and then enter the portion to log foods
-'''
-#call the function to add, remove, or check daily totals for foods
-#prompt the user for what they want to do
-#if total just print the total for the day
-#call the saved foods from JSON
-#prompt the food that the action needs to be done to
-#for adding the food, prompt for the amount and search list for food that matches the name
-#add food with portion values from prompt to the total
-#for removing the food we need a way to know how much the portion was that was added to remove that from the total
-#likely keep a log of what foods are contributing what so removing and looking back is easier
-#save the budget for the day and calories and proteins other macros can be saved or not not very relevant after that day
-
-LOGFILE = "logs.json"
-
-def save_log(log):
-    with open(LOG_FILE, "w") as f:
-        json.dump(log, f)
-
-def load_log():
-    if not os.path.exists(LOG_FILE):
-        return {}
-    with open(LOG_FILE) as f:
-        return json.load(f)
-    
 def log_food(name, amount):
-    new_log = get_food(name).portion_values(amount)
-    add = {name : name, amount : amount}
-    new_log.(add)
+    food = get_food(name)
+    if food is None:
+        return None
+    new_entry = food.portion_values(amount)
+    add = {"name" : name, "amount" : amount}
+    new_entry.update(add)
+    log = load_log()
+    date = str(datetime.date.today())
+    log.setdefault(date, [])
+    log[date].append(new_entry)
+    save_log(log)
+    print(f"Logged {amount} of {name}")
+
+#daily_totals function
+#call the log and search for the entry for the current day, or another day
+#create an dict with all relevant keys, None or 0 for the values
+#find the sum of the values and add it to the totals dict
+#reutrn the total
+
+def daily_totals(day = None):
+    if day == None:
+        day = str(datetime.date.today())
+    log = load_log()
+    calories = 0
+    protein = 0
+    carbs = 0
+    fats = 0
+    cost = 0
+    for entry in log.get(day, []):
+        calories += entry["calories"]
+        protein += entry["protein"]
+        carbs += entry["carbs"]
+        fats += entry["fats"]
+        cost += entry["cost"]
+    
+    return {"date" : day, "calories" : calories, "protein" : protein, "carbs" : carbs, "fats" : fats, "cost" : cost}
+
+    
+    
