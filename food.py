@@ -215,7 +215,7 @@ def remove_entry(index, day=None):
     
 def show_progress(day = None):
     if day is None:
-        day = str(datetime.data.today())
+        day = str(datetime.date.today())
     goals = load_goals()
     if goals is None:
         print("No goals set yet. Run goals = set_goals_prompt() then save_goals(goals).")
