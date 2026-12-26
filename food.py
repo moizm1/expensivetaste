@@ -11,6 +11,7 @@ import os
 
 FOODFILE = "foods.json"
 LOGFILE = "logs.json"
+GOALFILE = "goals.json"
 
 def save_foods(foods): #function for saving new foods
     with open(FOODFILE, "w") as f: #opens the file for writing and nicknames it f for convenience while open, closes automatically (indentation)
@@ -21,7 +22,7 @@ def load_foods(): #
         return []
     with open(FOODFILE) as f: #opens the file for reading
         data = json.load(f) #converts the list in the JSON file back into python dict
-    return [Food(**item) for item in data] #converts the dict saved in data back into food items, the append item takes each item and adds it to the end of the list which is defining the food: Food(arg1, arg2, ...)
+    return [Food(**item) for item in data]
 
 def save_log(log):
     with open(LOGFILE, "w") as f:
@@ -31,6 +32,16 @@ def load_log():
     if not os.path.exists(LOGFILE):
         return {}
     with open(LOGFILE) as f:
+        return json.load(f)
+    
+def save_goals(goals):
+    with open(GOALFILE, "w") as f:
+        json.dump(goals, f)
+
+def load_goals():
+    if not os.path.exists(GOALFILE):
+        return None
+    with open(GOALFILE) as f:
         return json.load(f)
 
 
@@ -140,25 +151,20 @@ def get_food(name):
     print("Food not found!")
     return
 
-def log_food(name, amount):
+def log_food(name, amount, day=None):
+    if day is None:
+        day = str(datetime.date.today())
     food = get_food(name)
     if food is None:
         return None
     new_entry = food.portion_values(amount)
-    add = {"name" : name, "amount" : amount}
+    add = {"name": name, "amount": amount}
     new_entry.update(add)
     log = load_log()
-    date = str(datetime.date.today())
-    log.setdefault(date, [])
-    log[date].append(new_entry)
+    log.setdefault(day, [])
+    log[day].append(new_entry)
     save_log(log)
-    print(f"Logged {amount} of {name}")
-
-#daily_totals function
-#call the log and search for the entry for the current day, or another day
-#create an dict with all relevant keys, None or 0 for the values
-#find the sum of the values and add it to the totals dict
-#reutrn the total
+    print(f"Logged {amount} of {name} on {day}")
 
 def daily_totals(day = None):
     if day == None:
@@ -178,5 +184,116 @@ def daily_totals(day = None):
     
     return {"date" : day, "calories" : calories, "protein" : protein, "carbs" : carbs, "fats" : fats, "cost" : cost}
 
+def set_goals_prompt():
+    calories = float(input("Please enter daily calorie goal: "))
+    protein = float(input("Please enter daily protein goal: "))
+    cost = float(input("Please enter daily cost goal: "))
+    
+    return {"calories" : calories, "protein" : protein, "cost" : cost}
+
+def show_log(day=None):
+    if day is None:
+        day = str(datetime.date.today())
+    entries = load_log().get(day, [])
+    if not entries:
+        print("Nothing logged that day.")
+        return
+    for i, entry in enumerate(entries):
+        print(f"{i}. {entry['name']} | {entry['amount']} | {entry['calories']:.0f} cal | {entry['protein']:.1f}g protein | ${entry['cost']:.2f}")
+
+def remove_entry(index, day=None):
+    if day is None:
+        day = str(datetime.date.today())
+    log = load_log()
+    entries = log.get(day, [])
+    if index < 0 or index >= len(entries):
+        print("No entry with that number.")
+        return
+    removed = entries.pop(index)
+    save_log(log)
+    print(f"Removed {removed['name']}")
+    
+def show_progress(day = None):
+    if day is None:
+        day = str(datetime.data.today())
+    goals = load_goals()
+    if goals is None:
+        print("No goals set yet. Run goals = set_goals_prompt() then save_goals(goals).")
+        return
+    totals = daily_totals(day)
+    
+    print(f"Progress for {day}")
+    for key in goals:
+        total = totals[key]
+        goal = goals[key]
+        left = goal - total
+        if key == "protein":
+            status = "to go" if left > 0 else "met goal"
+        else:
+            status = "left" if left >= 0 else "met"
+        if key == "cost":
+            print(f"{key}: ${total:.2f} / ${goal:.2f} ({abs(left):.2f} {status})")
+        else:
+            print(f"{key}: {total:.0f} / {goal:.0f} ({abs(left):.0f} {status})")
+def ask_day():
+    day = input("Date (YYYY-MM-DD), or press Enter for today: ").strip()
+    if day == "":
+        return None
+    return day
+
+def menu():
+    while True:
+        print("\n--- Food Budget ---")
+        print("1. Log a food")
+        print("2. Show progress")
+        print("3. Show log")
+        print("4. Remove a log entry")
+        print("5. List foods")
+        print("6. Add a food")
+        print("7. Update a food")
+        print("8. Delete a food")
+        print("9. Set goals")
+        print("0. Quit")
+        choice = input("Choose: ").strip()
+
+        try:
+            if choice == "1":
+                name = input("Food name: ")
+                amount = float(input("Amount: "))
+                log_food(name, amount, ask_day())
+            elif choice == "2":
+                show_progress(ask_day())
+            elif choice == "3":
+                show_log(ask_day())
+            elif choice == "4":
+                day = ask_day()
+                show_log(day)
+                index = int(input("Entry number to remove: "))
+                remove_entry(index, day)
+            elif choice == "5":
+                list_foods()
+            elif choice == "6":
+                add_food(new_food_prompt())
+            elif choice == "7":
+                name = input("Food name: ")
+                category = input("Field (name, container_price, container_amount, label_serving, calories, protein, carbs, fats): ")
+                if category == "name":
+                    new_value = input("New name: ")
+                else:
+                    new_value = float(input("New value: "))
+                update_element(name, category, new_value)
+            elif choice == "8":
+                delete_food(input("Food name: "))
+            elif choice == "9":
+                save_goals(set_goals_prompt())
+            elif choice == "0":
+                print("Bye!")
+                break
+            else:
+                print("Pick a number from the menu.")
+        except ValueError:
+            print("That needed a number. Try again.")
+
+    
     
     
